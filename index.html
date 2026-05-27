@@ -1,7 +1,792 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>医院 物品管理システム</title>
+  <style>
+    /* ===== CSS Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+    }
+
+    /* ===== Header ===== */
+    header {
+      background: linear-gradient(135deg, #2b6cb0 0%, #2c5282 100%);
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    header .logo { font-size: 1.8rem; }
+    header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: 0.05em; }
+    header .subtitle { font-size: 0.8rem; opacity: 0.8; margin-top: 2px; }
+    header .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .alert-badge {
+      background: #fc8181;
+      color: white;
+      border-radius: 999px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: none;
+      cursor: pointer;
+      animation: pulse 2s infinite;
+    }
+    .alert-badge.show { display: inline-block; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    /* ===== Main Layout ===== */
+    main { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+    /* ===== Stats Cards ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .stat-icon { font-size: 2rem; }
+    .stat-label { font-size: 0.75rem; color: #718096; }
+    .stat-value { font-size: 1.6rem; font-weight: 700; color: #2d3748; }
+    .stat-card.danger .stat-value { color: #e53e3e; }
+    .stat-card.warning .stat-value { color: #d69e2e; }
+
+    /* ===== Alert Section ===== */
+    .alert-section {
+      background: #fff5f5;
+      border: 1.5px solid #fc8181;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: none;
+    }
+    .alert-section.show { display: block; }
+    .alert-section h3 { color: #c53030; font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .alert-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .alert-item {
+      background: #fed7d7;
+      color: #9b2c2c;
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* ===== Toolbar ===== */
+    .toolbar {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+    .search-group {
+      display: flex;
+      gap: 0.5rem;
+      flex: 1;
+      min-width: 280px;
+    }
+    .search-group input,
+    .search-group select {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #f7fafc;
+    }
+    .search-group input { flex: 1; }
+    .search-group input:focus,
+    .search-group select:focus { border-color: #4299e1; background: white; }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1.1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+    }
+    .btn-primary { background: #3182ce; color: white; }
+    .btn-primary:hover { background: #2b6cb0; }
+    .btn-success { background: #38a169; color: white; }
+    .btn-success:hover { background: #276749; }
+    .btn-danger { background: #e53e3e; color: white; }
+    .btn-danger:hover { background: #c53030; }
+    .btn-ghost { background: #edf2f7; color: #4a5568; }
+    .btn-ghost:hover { background: #e2e8f0; }
+    .btn-sm { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+
+    /* ===== Table ===== */
+    .table-wrap {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    thead { background: #ebf4ff; }
+    thead th {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      font-weight: 700;
+      color: #2b6cb0;
+      border-bottom: 2px solid #bee3f8;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { background: #dbeafe; }
+    thead th .sort-icon { opacity: 0.5; font-size: 0.75rem; }
+    thead th.sorted .sort-icon { opacity: 1; }
+    tbody tr { border-bottom: 1px solid #f0f4f8; transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f7fafc; }
+    tbody td { padding: 0.75rem 1rem; vertical-align: middle; }
+    td.stock-low { color: #e53e3e; font-weight: 700; }
+    td.stock-ok { color: #38a169; }
+
+    .category-badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .stock-bar-wrap { display: flex; align-items: center; gap: 0.5rem; min-width: 120px; }
+    .stock-bar { flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .stock-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+    .empty-row td { text-align: center; padding: 3rem; color: #a0aec0; font-size: 1rem; }
+
+    /* ===== Modal ===== */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: white;
+      border-radius: 16px;
+      width: 520px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      transform: translateY(16px);
+      transition: transform 0.2s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-header h2 { font-size: 1.15rem; color: #2d3748; }
+    .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #718096; line-height: 1; }
+    .modal-close:hover { color: #e53e3e; }
+    .modal-body { padding: 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-field { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 0.82rem; font-weight: 600; color: #4a5568; }
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus { border-color: #4299e1; box-shadow: 0 0 0 3px rgba(66,153,225,0.15); }
+    .form-field textarea { resize: vertical; min-height: 70px; }
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid #e2e8f0;
+      display: flex; justify-content: flex-end; gap: 0.75rem;
+    }
+
+    /* ===== Delete Confirm Modal ===== */
+    .confirm-modal .modal-body { text-align: center; padding: 2rem 1.5rem; }
+    .confirm-modal .confirm-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+    .confirm-modal p { color: #4a5568; margin-bottom: 0.25rem; }
+    .confirm-modal strong { color: #2d3748; font-size: 1.05rem; }
+
+    /* ===== Toast ===== */
+    .toast-container {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      display: flex; flex-direction: column; gap: 0.5rem;
+      z-index: 200;
+    }
+    .toast {
+      background: #2d3748;
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      animation: slideIn 0.2s ease;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .toast.success { background: #276749; }
+    .toast.error { background: #c53030; }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* ===== Footer ===== */
+    footer { text-align: center; padding: 2rem; color: #a0aec0; font-size: 0.8rem; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 640px) {
+      header { padding: 0.75rem 1rem; }
+      header h1 { font-size: 1.1rem; }
+      main { padding: 1rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      table { font-size: 0.8rem; }
+      tbody td { padding: 0.6rem 0.6rem; }
+    }
+  </style>
+</head>
 <body>
-<h1>Hello World</h1>
-<p>I'm hosted with GitHub Pages.</p>
+
+<!-- ===== Header ===== -->
+<header>
+  <span class="logo">🏥</span>
+  <div>
+    <h1>物品管理システム</h1>
+    <div class="subtitle">医院在庫管理</div>
+  </div>
+  <div class="header-right">
+    <span class="alert-badge" id="alertBadge" onclick="scrollToAlerts()">⚠️ 在庫不足 <span id="alertCount">0</span>件</span>
+  </div>
+</header>
+
+<!-- ===== Main ===== -->
+<main>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-icon">📦</span>
+      <div>
+        <div class="stat-label">総物品数</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+    </div>
+    <div class="stat-card danger">
+      <span class="stat-icon">⚠️</span>
+      <div>
+        <div class="stat-label">在庫不足</div>
+        <div class="stat-value" id="statLow">0</div>
+      </div>
+    </div>
+    <div class="stat-card warning">
+      <span class="stat-icon">🏷️</span>
+      <div>
+        <div class="stat-label">カテゴリ数</div>
+        <div class="stat-value" id="statCats">0</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-icon">📅</span>
+      <div>
+        <div class="stat-label">本日</div>
+        <div class="stat-value" id="statDate" style="font-size:1rem;">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert Section -->
+  <div class="alert-section" id="alertSection">
+    <h3>⚠️ 在庫不足の物品があります</h3>
+    <ul class="alert-list" id="alertList"></ul>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-group">
+      <input type="text" id="searchInput" placeholder="🔍 物品名で検索..." oninput="renderTable()" />
+      <select id="categoryFilter" onchange="renderTable()">
+        <option value="">全カテゴリ</option>
+      </select>
+    </div>
+    <select id="stockFilter" onchange="renderTable()" style="border:1.5px solid #e2e8f0; border-radius:8px; padding:0.55rem 0.9rem; font-size:0.9rem; background:#f7fafc; outline:none; cursor:pointer;">
+      <option value="">全て</option>
+      <option value="low">在庫不足のみ</option>
+      <option value="ok">在庫十分のみ</option>
+    </select>
+    <button class="btn btn-primary" onclick="openAddModal()">＋ 物品追加</button>
+    <button class="btn btn-success" onclick="exportCSV()">📥 CSV出力</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('name')" id="th-name">物品名 <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('category')" id="th-category">カテゴリ <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('stock')" id="th-stock">在庫数 <span class="sort-icon">↕</span></th>
+          <th>在庫バー</th>
+          <th onclick="sortBy('unit')" id="th-unit">単位 <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('minStock')" id="th-minStock">最低数量 <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('expiry')" id="th-expiry">使用期限 <span class="sort-icon">↕</span></th>
+          <th>メモ</th>
+          <th style="text-align:center;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer>© 2024 医院 物品管理システム</footer>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ===== Add/Edit Modal ===== -->
+<div class="modal-overlay" id="itemModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">物品を追加</h2>
+      <button class="modal-close" onclick="closeModal('itemModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>物品名 <span style="color:#e53e3e">*</span></label>
+          <input type="text" id="fieldName" placeholder="例: 消毒用アルコール" />
+        </div>
+        <div class="form-field">
+          <label>カテゴリ <span style="color:#e53e3e">*</span></label>
+          <select id="fieldCategory">
+            <option value="">選択してください</option>
+            <option value="消耗品">消耗品</option>
+            <option value="薬品">薬品</option>
+            <option value="医療器具">医療器具</option>
+            <option value="衛生用品">衛生用品</option>
+            <option value="事務用品">事務用品</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>単位</label>
+          <input type="text" id="fieldUnit" placeholder="例: 本, 箱, 個" />
+        </div>
+        <div class="form-field">
+          <label>現在の在庫数 <span style="color:#e53e3e">*</span></label>
+          <input type="number" id="fieldStock" placeholder="0" min="0" />
+        </div>
+        <div class="form-field">
+          <label>最低在庫数（アラート閾値）</label>
+          <input type="number" id="fieldMinStock" placeholder="0" min="0" />
+        </div>
+        <div class="form-field">
+          <label>使用期限</label>
+          <input type="date" id="fieldExpiry" />
+        </div>
+        <div class="form-field full">
+          <label>メモ</label>
+          <textarea id="fieldNote" placeholder="備考・発注先など"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('itemModal')">キャンセル</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveItem()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Delete Confirm Modal ===== -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal confirm-modal" style="max-width:380px;">
+    <div class="modal-header">
+      <h2>削除の確認</h2>
+      <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="confirm-icon">🗑️</div>
+      <p>以下の物品を削除しますか？</p>
+      <strong id="deleteItemName"></strong>
+      <p style="margin-top:0.75rem; font-size:0.82rem; color:#a0aec0;">この操作は元に戻せません。</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">キャンセル</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">削除する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+//  STATE
+// =====================================================
+const STORAGE_KEY = 'clinic_inventory_v1';
+let items = [];
+let editingId = null;
+let deleteTargetId = null;
+let sortKey = 'name';
+let sortDir = 1; // 1=asc, -1=desc
+
+// =====================================================
+//  INIT
+// =====================================================
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    items = JSON.parse(saved);
+  } else {
+    // サンプルデータ
+    items = [
+      { id: uid(), name: '消毒用アルコール', category: '衛生用品', stock: 5, minStock: 10, unit: '本', expiry: '2025-12-31', note: '発注先: 医療用品ABC' },
+      { id: uid(), name: 'ゴム手袋（Mサイズ）', category: '消耗品', stock: 50, minStock: 30, unit: '枚', expiry: '', note: '' },
+      { id: uid(), name: 'マスク', category: '衛生用品', stock: 200, minStock: 100, unit: '枚', expiry: '2026-06-30', note: '' },
+      { id: uid(), name: '体温計', category: '医療器具', stock: 3, minStock: 5, unit: '個', expiry: '', note: '電池交換済み' },
+      { id: uid(), name: '包帯（5cm）', category: '消耗品', stock: 20, minStock: 15, unit: '個', expiry: '', note: '' },
+      { id: uid(), name: 'ボールペン', category: '事務用品', stock: 15, minStock: 5, unit: '本', expiry: '', note: '' },
+      { id: uid(), name: 'リドカインゲル', category: '薬品', stock: 2, minStock: 5, unit: '本', expiry: '2025-09-30', note: '要冷暗所' },
+      { id: uid(), name: 'ガーゼ', category: '消耗品', stock: 100, minStock: 50, unit: '枚', expiry: '', note: '' },
+    ];
+    save();
+  }
+  renderStats();
+  renderAlerts();
+  renderCategoryFilter();
+  renderTable();
+  document.getElementById('statDate').textContent = new Date().toLocaleDateString('ja-JP', { month:'numeric', day:'numeric' });
+}
+
+// =====================================================
+//  UTIL
+// =====================================================
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+
+const CATEGORY_COLORS = {
+  '消耗品':   { bg: '#ebf8ff', color: '#2b6cb0' },
+  '薬品':     { bg: '#fff5f5', color: '#c53030' },
+  '医療器具': { bg: '#f0fff4', color: '#276749' },
+  '衛生用品': { bg: '#fffff0', color: '#975a16' },
+  '事務用品': { bg: '#faf5ff', color: '#6b46c1' },
+  'その他':   { bg: '#f7fafc', color: '#4a5568' },
+};
+function categoryBadge(cat) {
+  const c = CATEGORY_COLORS[cat] || { bg: '#f7fafc', color: '#4a5568' };
+  return `<span class="category-badge" style="background:${c.bg};color:${c.color}">${cat}</span>`;
+}
+
+// =====================================================
+//  STATS
+// =====================================================
+function renderStats() {
+  document.getElementById('statTotal').textContent = items.length;
+  document.getElementById('statLow').textContent = items.filter(i => i.stock < i.minStock).length;
+  const cats = new Set(items.map(i => i.category).filter(Boolean));
+  document.getElementById('statCats').textContent = cats.size;
+}
+
+// =====================================================
+//  ALERTS
+// =====================================================
+function renderAlerts() {
+  const low = items.filter(i => i.stock < i.minStock);
+  const badge = document.getElementById('alertBadge');
+  const section = document.getElementById('alertSection');
+  const list = document.getElementById('alertList');
+  document.getElementById('alertCount').textContent = low.length;
+  if (low.length > 0) {
+    badge.classList.add('show');
+    section.classList.add('show');
+    list.innerHTML = low.map(i =>
+      `<li class="alert-item">⚠️ ${escHtml(i.name)}（残: ${i.stock}${i.unit||''}）</li>`
+    ).join('');
+  } else {
+    badge.classList.remove('show');
+    section.classList.remove('show');
+  }
+}
+function scrollToAlerts() {
+  document.getElementById('alertSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+// =====================================================
+//  CATEGORY FILTER
+// =====================================================
+function renderCategoryFilter() {
+  const sel = document.getElementById('categoryFilter');
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">全カテゴリ</option>' +
+    cats.map(c => `<option value="${escHtml(c)}" ${c===cur?'selected':''}>${escHtml(c)}</option>`).join('');
+}
+
+// =====================================================
+//  TABLE RENDER
+// =====================================================
+function renderTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const cat = document.getElementById('categoryFilter').value;
+  const sf = document.getElementById('stockFilter').value;
+
+  let filtered = items.filter(i => {
+    if (q && !i.name.toLowerCase().includes(q)) return false;
+    if (cat && i.category !== cat) return false;
+    if (sf === 'low' && i.stock >= i.minStock) return false;
+    if (sf === 'ok' && i.stock < i.minStock) return false;
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    let av = a[sortKey] ?? '';
+    let bv = b[sortKey] ?? '';
+    if (typeof av === 'string') av = av.toLowerCase();
+    if (typeof bv === 'string') bv = bv.toLowerCase();
+    if (av < bv) return -1 * sortDir;
+    if (av > bv) return 1 * sortDir;
+    return 0;
+  });
+
+  const tbody = document.getElementById('tableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">📭 物品が見つかりませんでした</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(item => {
+    const isLow = item.stock < item.minStock;
+    const barPct = item.minStock > 0 ? Math.min(100, Math.round(item.stock / item.minStock * 100)) : 100;
+    const barColor = barPct < 50 ? '#fc8181' : barPct < 80 ? '#f6ad55' : '#68d391';
+    const expiryStr = item.expiry ? formatDate(item.expiry) : '—';
+    const expiryClass = isExpiryNear(item.expiry) ? 'style="color:#d69e2e;font-weight:700;"' : '';
+    return `<tr>
+      <td><strong>${escHtml(item.name)}</strong></td>
+      <td>${categoryBadge(item.category)}</td>
+      <td class="${isLow ? 'stock-low' : 'stock-ok'}">${item.stock}${item.unit ? ' '+item.unit : ''}</td>
+      <td>
+        <div class="stock-bar-wrap">
+          <div class="stock-bar"><div class="stock-bar-fill" style="width:${barPct}%;background:${barColor}"></div></div>
+          <span style="font-size:0.75rem;color:#718096;min-width:30px">${barPct}%</span>
+        </div>
+      </td>
+      <td>${escHtml(item.unit||'—')}</td>
+      <td>${item.minStock}</td>
+      <td ${expiryClass}>${expiryStr}</td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#718096;font-size:0.82rem" title="${escHtml(item.note||'')}">${escHtml(item.note||'—')}</td>
+      <td style="text-align:center;white-space:nowrap;">
+        <button class="btn btn-ghost btn-sm" onclick="openEditModal('${item.id}')">✏️ 編集</button>
+        <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="openDeleteModal('${item.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function sortBy(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = 1; }
+  // Update header icons
+  document.querySelectorAll('thead th').forEach(th => th.classList.remove('sorted'));
+  const thEl = document.getElementById('th-' + key);
+  if (thEl) thEl.classList.add('sorted');
+  renderTable();
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const [y, m, d] = dateStr.split('-');
+  return `${y}/${m}/${d}`;
+}
+
+function isExpiryNear(dateStr) {
+  if (!dateStr) return false;
+  const exp = new Date(dateStr);
+  const now = new Date();
+  const diff = (exp - now) / (1000 * 60 * 60 * 24);
+  return diff >= 0 && diff <= 90;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// =====================================================
+//  ADD / EDIT MODAL
+// =====================================================
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '物品を追加';
+  document.getElementById('saveBtn').textContent = '追加する';
+  clearForm();
+  openModal('itemModal');
+}
+
+function openEditModal(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = '物品を編集';
+  document.getElementById('saveBtn').textContent = '保存する';
+  document.getElementById('fieldName').value = item.name;
+  document.getElementById('fieldCategory').value = item.category;
+  document.getElementById('fieldUnit').value = item.unit;
+  document.getElementById('fieldStock').value = item.stock;
+  document.getElementById('fieldMinStock').value = item.minStock;
+  document.getElementById('fieldExpiry').value = item.expiry;
+  document.getElementById('fieldNote').value = item.note;
+  openModal('itemModal');
+}
+
+function saveItem() {
+  const name = document.getElementById('fieldName').value.trim();
+  const category = document.getElementById('fieldCategory').value;
+  const unit = document.getElementById('fieldUnit').value.trim();
+  const stock = parseInt(document.getElementById('fieldStock').value) || 0;
+  const minStock = parseInt(document.getElementById('fieldMinStock').value) || 0;
+  const expiry = document.getElementById('fieldExpiry').value;
+  const note = document.getElementById('fieldNote').value.trim();
+
+  if (!name) { toast('物品名を入力してください', 'error'); return; }
+  if (!category) { toast('カテゴリを選択してください', 'error'); return; }
+
+  if (editingId) {
+    const idx = items.findIndex(i => i.id === editingId);
+    items[idx] = { ...items[idx], name, category, unit, stock, minStock, expiry, note };
+    toast('✅ 物品を更新しました');
+  } else {
+    items.push({ id: uid(), name, category, unit, stock, minStock, expiry, note });
+    toast('✅ 物品を追加しました');
+  }
+
+  save();
+  renderStats();
+  renderAlerts();
+  renderCategoryFilter();
+  renderTable();
+  closeModal('itemModal');
+}
+
+function clearForm() {
+  ['fieldName','fieldUnit','fieldExpiry','fieldNote'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fieldCategory').value = '';
+  document.getElementById('fieldStock').value = '';
+  document.getElementById('fieldMinStock').value = '';
+}
+
+// =====================================================
+//  DELETE
+// =====================================================
+function openDeleteModal(id) {
+  deleteTargetId = id;
+  const item = items.find(i => i.id === id);
+  document.getElementById('deleteItemName').textContent = item ? item.name : '';
+  openModal('deleteModal');
+}
+
+function confirmDelete() {
+  items = items.filter(i => i.id !== deleteTargetId);
+  save();
+  renderStats();
+  renderAlerts();
+  renderCategoryFilter();
+  renderTable();
+  closeModal('deleteModal');
+  toast('🗑️ 物品を削除しました');
+}
+
+// =====================================================
+//  MODAL HELPERS
+// =====================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// =====================================================
+//  CSV EXPORT
+// =====================================================
+function exportCSV() {
+  if (items.length === 0) { toast('エクスポートする物品がありません', 'error'); return; }
+  const headers = ['物品名', 'カテゴリ', '在庫数', '単位', '最低在庫数', '使用期限', 'メモ'];
+  const rows = items.map(i => [
+    i.name, i.category, i.stock, i.unit, i.minStock,
+    i.expiry || '', i.note || ''
+  ].map(v => `"${String(v).replace(/"/g,'""')}"`));
+  const csv = '﻿' + [headers, ...rows].map(r => r.join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `物品在庫_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📥 CSVをダウンロードしました');
+}
+
+// =====================================================
+//  TOAST
+// =====================================================
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  const container = document.getElementById('toastContainer');
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; }, 2500);
+  setTimeout(() => el.remove(), 2800);
+}
+
+// =====================================================
+//  START
+// =====================================================
+init();
+</script>
 </body>
 </html>
